@@ -1,23 +1,20 @@
-# Firarti — Self-driving AI Lab
+# Firarti — Horizontal AI Traffic Lab
 
-A mobile-friendly, offline 2D traffic simulator where a small agent learns lane choices using tabular Q-learning.
+A browser-based, offline, horizontal 2D traffic simulator. A tabular Q-learning agent learns to select lanes and adjust speed using traffic observations, rewards, and collision penalties.
 
-## Run it
-Open [the live GitHub Pages site](https://kevinonil.github.io/firarti/) after Pages is enabled, or open `index.html` in any modern browser. No build tools, server, dependencies, or network access are required.
+## Project structure
+- `index.html`: app structure and controls
+- `styles.css`: responsive landscape presentation
+- `js/config.js`: world dimensions and simulation constants
+- `js/traffic.js`: traffic generation, lane following, spacing and collision checks
+- `js/agent.js`: Q-learning, persistence and exploration
+- `js/renderer.js`: horizontal 2D drawing
+- `js/main.js`: game loop, controls, reward and episode management
 
-## Controls
-- **Train AI**: learn through repeated episodes.
-- **Watch AI**: use the current learned policy without exploration.
-- **Pause / Reset**: control the simulation.
-- **Save brain**: store the Q-table in this browser's local storage.
-- **Clear brain**: erase saved learning.
+## Run
+Open the GitHub Pages site in a modern browser. No server, backend, libraries or network access are required after loading the files.
 
-## Learning model
-The agent observes its current lane and coarse traffic-gap measurements, then chooses stay / move left / move right. Q-values are updated with the standard temporal-difference rule:
+## AI
+The agent observes its lane, nearby traffic gaps in all lanes and current speed. It chooses to stay, change one lane, accelerate or brake. The Q-table is stored locally in the browser as `firarti-brain-v2`.
 
-`Q(s,a) ← Q(s,a) + α [r + γ max Q(s',a') − Q(s,a)]`
-
-The reward design encourages survival and passing traffic while strongly discouraging collisions. This is a compact educational demo, not a production autonomous-driving system.
-
-## Notes
-Learning is performed locally in the browser. Saved progress belongs to the browser/device where it was trained.
+This is an educational reinforcement-learning simulation, not a real-world autonomous-driving system.

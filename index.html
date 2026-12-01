@@ -33,7 +33,7 @@ h2{font-size:17px;margin:0 0 12px}.note{color:var(--muted);line-height:1.55;font
 (()=>{
 const canvas=document.getElementById('road'),ctx=canvas.getContext('2d'),W=480,H=640;
 const $=id=>document.getElementById(id), lanes=[130,240,350], carW=46,carH=78,roadL=75,roadR=405,playerY=H-135;
-let q={},episode=0,crashes=0,best=0,epsilon=1,alpha=.16,gamma=.92,mode='idle',raf=0,frame=0,score=0,player=1,playerSpeed=4.5,traffic=[],passed=new Set(),carId=0;
+let q={},episode=0,crashes=0,best=0,epsilon=1,alpha=.16,gamma=.92,mode='idle',raf=0,frame=0,score=0,player=1,playerSpeed=4.5,traffic=[],passed=new Set(),carId=0,laneCooldown=0;
 const key=s=>s.join(',');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function observe(){
@@ -44,12 +44,14 @@ function observe(){
  return [player,...ahead.map(bin),...behind.map(bin),speedBin];
 }
 function values(s){const k=key(s);if(!q[k])q[k]=[0,0,0,0,0];while(q[k].length<5)q[k].push(0);return q[k]}
-function choose(s,explore=true){if(explore&&Math.random()<epsilon)return Math.floor(Math.random()*5);const v=values(s),m=Math.max(...v),choices=v.map((x,i)=>x===m?i:-1).filter(x=>x>=0);return choices[Math.floor(Math.random()*choices.length)]}
-function act(a){let penalty=0;if(a===1){if(player>0)player--;else penalty=-1}if(a===2){if(player<2)player++;else penalty=-1}if(a===3)playerSpeed=Math.min(8,playerSpeed+.45);if(a===4)playerSpeed=Math.max(2,playerSpeed-.45);return penalty}
+function choose(s,explore=true){if(explore&&Math.random()<epsilon)return Math.floor(Math.random()*5);const v=values(s),m=Math.max(...v);if(v[0]===m)return 0;for(let i=1;i<v.length;i++)if(v[i]===m)return i;return 0}
+function laneIsSafe(target){return traffic.every(c=>c.lane!==target||Math.abs(c.y-playerY)>145)}
+function act(a){let penalty=0;if(laneCooldown>0)laneCooldown--;if(a===1||a===2){const target=player+(a===1?-1:1);if(laneCooldown===0&&target>=0&&target<=2&&laneIsSafe(target)){player=target;laneCooldown=30}else penalty=-.12}if(a===3)playerSpeed=Math.min(8,playerSpeed+.45);if(a===4)playerSpeed=Math.max(2,playerSpeed-.45);return penalty}
 function spawn(){
- if(traffic.length>=9)return;
+ if(traffic.length>=15)return;
  const y=-105;
- const candidates=[0,1,2].filter(l=>traffic.every(c=>c.lane!==l||Math.abs(c.y-y)>175));
+ const countsNow=[0,1,2].map(l=>traffic.filter(c=>c.lane===l).length);
+ const candidates=[0,1,2].filter(l=>countsNow[l]<5&&traffic.every(c=>c.lane!==l||Math.abs(c.y-y)>125));
  if(!candidates.length)return;
  const counts=[0,1,2].map(l=>traffic.filter(c=>c.lane===l).length);
  candidates.sort((a,b)=>counts[a]-counts[b]);
@@ -57,10 +59,10 @@ function spawn(){
  const lane=pool[Math.floor(Math.random()*pool.length)];
  traffic.push({lane,y,speed:3.1+Math.random()*3.8,id:++carId,color:['#e1a34b','#8da9df','#d78eb8','#b4c58a'][Math.floor(Math.random()*4)]});
 }
-function resetEpisode(){traffic=[];passed.clear();player=1;playerSpeed=4.5;score=0;frame=0;spawn();spawn();}
+function resetEpisode(){traffic=[];passed.clear();player=1;playerSpeed=4.5;score=0;frame=0;laneCooldown=0;for(let lane=0;lane<3;lane++){for(const y of [-80,60,200,340])traffic.push({lane,y,speed:3.1+Math.random()*3.8,id:++carId,color:['#e1a34b','#8da9df','#d78eb8','#b4c58a'][Math.floor(Math.random()*4)]})}}
 function learn(s,a,r,next,done){const v=values(s),target=r+(done?0:gamma*Math.max(...values(next)));v[a]+=alpha*(target-v[a])}
 function tick(training){
- frame++;if(frame%34===0)spawn();
+ frame++;if(frame%12===0&&traffic.length<15)spawn();
  const state=observe(),action=choose(state,training),penalty=act(action);
  // Signed relative speed: faster traffic moves upward, slower traffic moves down.
  for(const c of traffic)c.y+=playerSpeed-c.speed;
@@ -106,7 +108,7 @@ function car(x,y,color,hero=false){
 function ui(){$('episodes').textContent=episode.toLocaleString();$('best').textContent=Math.round(best);$('crashes').textContent=crashes.toLocaleString();$('states').textContent=Object.keys(q).length;$('carspeed').textContent=playerSpeed.toFixed(1);$('explorebar').style.width=((1-epsilon)*100)+'%'}
 function loop(){if(mode==='idle')return;const n=mode==='train'?Number($('speed').value):1;for(let i=0;i<n;i++)tick(mode==='train');draw();ui();raf=requestAnimationFrame(loop)}
 function start(m){cancelAnimationFrame(raf);mode=m;$('status').textContent=m==='train'?'Training on a flowing three-lane highway…':'Watching the learned highway-driving policy.';loop()}
-$('train').onclick=()=>start('train');$('watch').onclick=()=>{epsilon=0;start('watch')};$('pause').onclick=()=>{mode='idle';cancelAnimationFrame(raf);$('status').textContent='Paused.'};$('reset').onclick=()=>{mode='idle';cancelAnimationFrame(raf);resetEpisode();draw();$('status').textContent='Simulation reset.';ui()};
+$('train').onclick=()=>start('train');$('watch').onclick=()=>{epsilon=0;resetEpisode();draw();ui();start('watch')};$('pause').onclick=()=>{mode='idle';cancelAnimationFrame(raf);$('status').textContent='Paused.'};$('reset').onclick=()=>{mode='idle';cancelAnimationFrame(raf);resetEpisode();draw();$('status').textContent='Simulation reset.';ui()};
 $('speed').oninput=e=>$('speedval').textContent=Number(e.target.value).toLocaleString()+'×';
 $('save').onclick=()=>{localStorage.setItem('firarti-brain',JSON.stringify({q,episode,best,epsilon}));$('status').textContent='Brain saved on this device.'};
 $('clear').onclick=()=>{if(confirm('Delete the saved and current AI brain?')){q={};episode=0;best=0;epsilon=1;localStorage.removeItem('firarti-brain');ui();$('status').textContent='Brain cleared.'}};

@@ -1,0 +1,16 @@
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151e30;--line:#2a3850;--muted:#9aa9c0;--accent:#70e1c1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2940,var(--bg) 65%);color:#edf4ff;font:15px system-ui,sans-serif;min-height:100vh}
+.shell{max-width:1180px;margin:auto;padding:20px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:clamp(25px,4vw,36px);margin:2px 0}.topbar h1 span{color:var(--accent)}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:800}.orientation{color:var(--muted);font-size:13px}
+.game-card,.settings{background:#121a2bed;border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 12px 35px #0003}
+.canvas-wrap{width:100%;overflow:hidden;border-radius:12px;background:#1d2735;line-height:0}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:pan-y}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}button{border:1px solid #34445e;border-radius:11px;padding:11px 15px;background:#263650;color:#f5f8ff;font-weight:700;font-size:14px;cursor:pointer;min-height:43px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#09231d}button:active{transform:scale(.98)}
+.status{color:var(--accent);font-size:13px;min-height:22px;margin-top:10px}
+.dashboard{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
+.stat{background:#111a2b;border:1px solid #263650;border-radius:13px;padding:12px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:22px}
+.settings{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}.learning{flex:1;min-width:220px}.section-title{display:flex;justify-content:space-between;gap:12px}.section-title b{color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:12px 0}.progress{height:7px;background:#2b3850;border-radius:9px;overflow:hidden}.progress span{height:100%;width:0;display:block;background:var(--accent)}
+p,footer{font-size:12px;color:var(--muted);line-height:1.6}.brain-actions{display:flex;gap:8px;flex-wrap:wrap}footer{text-align:center;padding:14px}
+@media(max-width:680px){.shell{padding:10px}.game-card,.settings{padding:9px;border-radius:13px}.dashboard{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{padding:9px}.stat strong{font-size:18px}.stat small{font-size:10px}.toolbar button{flex:1 1 42%;padding:9px 7px;font-size:12px}.orientation{font-size:11px}}

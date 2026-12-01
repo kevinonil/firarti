@@ -47,6 +47,7 @@ function values(s){const k=key(s);if(!q[k])q[k]=[0,0,0,0,0];while(q[k].length<5)
 function choose(s,explore=true){if(explore&&Math.random()<epsilon)return Math.floor(Math.random()*5);const v=values(s),m=Math.max(...v);if(v[0]===m)return 0;for(let i=1;i<v.length;i++)if(v[i]===m)return i;return 0}
 function laneIsSafe(target){return traffic.every(c=>c.lane!==target||Math.abs(c.y-playerY)>145)}
 function act(a){let penalty=0;if(laneCooldown>0)laneCooldown--;if(a===1||a===2){const target=player+(a===1?-1:1);if(laneCooldown===0&&target>=0&&target<=2&&laneIsSafe(target)){player=target;laneCooldown=30}else penalty=-.12}if(a===3)playerSpeed=Math.min(8,playerSpeed+.45);if(a===4)playerSpeed=Math.max(2,playerSpeed-.45);return penalty}
+function makeCar(lane,y){const speed=3.1+Math.random()*3.8;return {lane,y,speed,desiredSpeed:speed,id:++carId,color:['#e1a34b','#8da9df','#d78eb8','#b4c58a'][Math.floor(Math.random()*4)]}}
 function spawn(){
  if(traffic.length>=15)return;
  const y=-105;
@@ -57,15 +58,30 @@ function spawn(){
  candidates.sort((a,b)=>counts[a]-counts[b]);
  const pool=candidates.filter(l=>counts[l]===counts[candidates[0]]);
  const lane=pool[Math.floor(Math.random()*pool.length)];
- traffic.push({lane,y,speed:3.1+Math.random()*3.8,id:++carId,color:['#e1a34b','#8da9df','#d78eb8','#b4c58a'][Math.floor(Math.random()*4)]});
+ traffic.push(makeCar(lane,y));
 }
-function resetEpisode(){traffic=[];passed.clear();player=1;playerSpeed=4.5;score=0;frame=0;laneCooldown=0;for(let lane=0;lane<3;lane++){for(const y of [-80,60,200,340])traffic.push({lane,y,speed:3.1+Math.random()*3.8,id:++carId,color:['#e1a34b','#8da9df','#d78eb8','#b4c58a'][Math.floor(Math.random()*4)]})}}
+function resetEpisode(){traffic=[];passed.clear();player=1;playerSpeed=4.5;score=0;frame=0;laneCooldown=0;for(let lane=0;lane<3;lane++){for(const y of [-80,60,200,340])traffic.push(makeCar(lane,y))}}
+function updateTrafficFlow(){
+ // Each lane follows the vehicle ahead; a faster rear car slows before reaching it.
+ for(let lane=0;lane<3;lane++){
+  const row=traffic.filter(c=>c.lane===lane).sort((a,b)=>a.y-b.y);
+  if(row.length)row[0].speed=row[0].desiredSpeed??row[0].speed;
+  for(let i=1;i<row.length;i++){
+   const front=row[i-1],rear=row[i];
+   let gap=rear.y-front.y;
+   if(gap<112){rear.y=front.y+112;gap=112;}
+   const allowedCatchup=Math.max(0,Math.min(2.2,(gap-112)*.025));
+   rear.speed=Math.min(rear.desiredSpeed??rear.speed,front.speed+allowedCatchup);
+  }
+ }
+ for(const c of traffic)c.y+=playerSpeed-c.speed;
+}
 function learn(s,a,r,next,done){const v=values(s),target=r+(done?0:gamma*Math.max(...values(next)));v[a]+=alpha*(target-v[a])}
 function tick(training){
  frame++;if(frame%12===0&&traffic.length<15)spawn();
  const state=observe(),action=choose(state,training),penalty=act(action);
  // Signed relative speed: faster traffic moves upward, slower traffic moves down.
- for(const c of traffic)c.y+=playerSpeed-c.speed;
+ updateTrafficFlow();
  let reward=.03+penalty,collision=false;
  const nearby=traffic.filter(c=>c.lane===player&&Math.abs(c.y-playerY)<210);
  if(playerSpeed>6.5&&nearby.some(c=>Math.abs(c.y-playerY)<170))reward-=.12;

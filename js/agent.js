@@ -1,5 +1,5 @@
 import {RL,clamp} from "./config.js";
-const storageKey="firarti-brain-v2";
+const storageKey="firarti-brain-v3-punishment";
 export class QAgent{
  constructor(){this.q={};this.epsilon=RL.epsilonStart;this.load()}
  state(lane,traffic,speed){

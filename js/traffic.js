@@ -10,7 +10,13 @@ export class TrafficSystem{
  configure(count,level){this.count=count;this.level=level;this.reset()}
  reset(){
   this.cars=[];idSeed=1;
-  for(let lane=0;lane<3;lane++)for(let i=0;i<this.count;i++)this.cars.push(makeCar(lane,45+i*(900/this.count)+(Math.random()-.5)*8,this.level));
+  const playerLaneSeeds=[-110,30,390,570,750,930,1110];
+  for(let lane=0;lane<3;lane++){
+   for(let i=0;i<this.count;i++){
+    const x=lane===1?playerLaneSeeds[i]:35+i*(900/this.count);
+    this.cars.push(makeCar(lane,x+(Math.random()-.5)*5,this.level));
+   }
+  }
  }
  update(playerSpeed){
   const snapshot=this.cars.map(c=>({...c}));
@@ -29,6 +35,14 @@ export class TrafficSystem{
    for(const lane of options){
     const f=nearest(this.cars,lane,car.x,1,car.id),b=nearest(this.cars,lane,car.x,-1,car.id);
     if((!f||f.gap>190)&&(!b||b.gap>190)){car.lane=lane;car.cooldown=150;break}
+   }
+  }
+  // Final geometric guard: preserve a minimum bumper-to-bumper gap in every lane.
+  for(let lane=0;lane<3;lane++){
+   const row=this.cars.filter(c=>c.lane===lane).sort((a,b)=>b.x-a.x);
+   for(let i=1;i<row.length;i++){
+    const front=row[i-1],rear=row[i];
+    if(front.x-rear.x<118){rear.x=front.x-118;rear.speed=Math.min(rear.speed,front.speed)}
    }
   }
   // Recycle one vehicle at a time, recalculating the edge each time.

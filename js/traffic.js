@@ -51,7 +51,7 @@ export class TrafficSystem{
  reset(){
   this.cars=[];nextId=1;
   // Seed each lane across the visible roadway so traffic is present from frame one.
-  const positions=[72,184,326,438,550,662,774,886];
+  const positions=[40,134,340,434,528,622,716,810];
   for(let lane=0;lane<3;lane++)
    for(let i=0;i<TRAFFIC.countPerLane;i++)
     this.cars.push(makeCar(lane,positions[i]+(Math.random()-.5)*8));

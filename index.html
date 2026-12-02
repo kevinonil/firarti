@@ -1,46 +1,28 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101522">
-<title>Firarti — AI Traffic Lab</title>
-<link rel="stylesheet" href="styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101522"><title>Firarti — AI Highway</title><link rel="stylesheet" href="styles.css">
 </head>
-<body>
-<main class="shell">
-  <header class="topbar">
-    <div><div class="eyebrow">REINFORCEMENT LEARNING LAB</div><h1>Firarti <span>AI Driver</span></h1></div>
-    <div class="orientation">شبیه‌ساز ترافیک دوبعدی افقی</div>
-  </header>
-  <section class="game-card">
-    <div class="canvas-wrap"><canvas id="road" width="960" height="540" aria-label="شبیه‌ساز افقی ترافیک"></canvas></div>
-    <div class="toolbar">
-      <button class="primary" id="train">آموزش هوش مصنوعی</button>
-      <button id="watch">تماشای رانندگی</button>
-      <button id="pause">توقف موقت</button>
-      <button id="reset">شروع مجدد</button>
-    </div>
-    <div class="status" id="status" aria-live="polite">آماده — برای یادگیری، آموزش را شروع کن.</div>
-  </section>
-  <section class="dashboard">
-    <div class="stat"><small>دوره‌های آموزش</small><strong id="episodes">۰</strong></div>
-    <div class="stat"><small>بهترین امتیاز</small><strong id="best">۰</strong></div>
-    <div class="stat"><small>تصادف‌ها</small><strong id="crashes">۰</strong></div>
-    <div class="stat"><small>حالت‌های یادگرفته‌شده</small><strong id="states">۰</strong></div>
-    <div class="stat"><small>سرعت خودرو</small><strong id="carspeed">۴٫۵</strong></div>
-  </section>
-  <section class="settings">
-    <div class="learning">
-      <div class="section-title">میزان یادگیری <b id="speedval">۱۰۰×</b></div>
-      <input id="speed" type="range" min="1" max="500" value="100">
-      <div class="progress"><span id="explorebar"></span></div>
-      <p>در ابتدا هوش مصنوعی مسیرهای مختلف را امتحان می‌کند و با پاداش و جریمه، تصمیم‌های بهتر را یاد می‌گیرد.</p>
-    </div>
-    <div class="brain-actions"><button id="save">ذخیره مغز AI</button><button id="clear">پاک‌کردن یادگیری</button></div>
-  </section>
-  <footer>تمام پردازش‌ها در مرورگر انجام می‌شود؛ پیشرفت ذخیره‌شده متعلق به همین مرورگر است.</footer>
-</main>
-<script type="module" src="js/main.js"></script>
-</body>
-</html>
+<body><main class="shell">
+<header class="topbar"><div><div class="eyebrow">REINFORCEMENT LEARNING · HIGHWAY LAB</div><h1>Firarti <span>AI Driver</span></h1></div><div class="tag">هدف: بیشترین سرعت + بیشترین امتیاز</div></header>
+<section class="game-card">
+<div class="canvas-wrap"><canvas id="road" width="960" height="540" aria-label="شبیه‌ساز رانندگی هوش مصنوعی"></canvas></div>
+<div class="toolbar"><button class="primary" id="train">شروع آموزش</button><button id="watch">تماشای AI</button><button id="pause">توقف</button><button id="reset">شروع مجدد</button></div>
+<div class="status" id="status">آماده؛ آموزش را شروع کن تا AI یاد بگیرد سریع‌تر و با امتیاز بیشتر رانندگی کند.</div>
+</section>
+<section class="dashboard">
+<div class="stat score"><small>امتیاز فعلی</small><strong id="score">۰</strong></div>
+<div class="stat"><small>بالاترین امتیاز</small><strong id="best">۰</strong></div>
+<div class="stat"><small>سرعت AI</small><strong id="carspeed">۰</strong></div>
+<div class="stat"><small>دوره‌های آموزش</small><strong id="episodes">۰</strong></div>
+<div class="stat"><small>تصادف‌ها</small><strong id="crashes">۰</strong></div>
+</section>
+<section class="settings">
+<div class="control"><label for="speed">سرعت آموزش <b id="speedval">۱۰۰×</b></label><input id="speed" type="range" min="1" max="500" value="100"></div>
+<div class="control"><label for="density">تراکم ترافیک <b id="densityval">متوسط</b></label><input id="density" type="range" min="3" max="7" value="5"></div>
+<div class="control"><label for="trafficSpeed">سرعت ترافیک <b id="trafficval">متوسط</b></label><input id="trafficSpeed" type="range" min="1" max="5" value="3"></div>
+</section>
+<section class="bottom"><div class="learning"><div class="section-title">میزان اکتشاف AI <b id="explore">۱۰۰٪</b></div><div class="progress"><span id="explorebar"></span></div><p>AI با امتیازگرفتن از سرعت و پیشرفت، و جریمه‌شدن برای برخورد و تصمیم‌های خطرناک، سیاست رانندگی خود را یاد می‌گیرد.</p></div><div class="brain-actions"><button id="save">ذخیره یادگیری</button><button id="clear">پاک‌کردن مغز AI</button></div></section>
+<footer>شبیه‌سازی در مرورگر اجرا می‌شود. برای حفظ یادگیری، از دکمه ذخیره استفاده کن.</footer>
+</main><script type="module" src="js/main.js"></script></body></html>

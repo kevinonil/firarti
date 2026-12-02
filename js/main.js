@@ -75,6 +75,6 @@ $("reset").addEventListener("click",()=>{mode="idle";cancelAnimationFrame(raf);r
 $("speed").addEventListener("input",e=>$("speedval").textContent=fmt(e.target.value)+" گام/فریم");
 $("density").addEventListener("input",e=>{$("densityval").textContent=["","خیلی کم","کم","متوسط","زیاد","خیلی زیاد","خیلی زیاد","حداکثر"][Number(e.target.value)];traffic.configure(Number(e.target.value),Number($("trafficSpeed").value));resetEpisode();draw()});
 $("trafficSpeed").addEventListener("input",e=>{$("trafficval").textContent=["","خیلی کم","کم","متوسط","زیاد","خیلی زیاد"][Number(e.target.value)];traffic.configure(Number($("density").value),Number(e.target.value));resetEpisode();draw()});
-$("save").addEventListener("click",()=>{agent.save();$("status").textContent="مدل یادگرفته‌شده در حافظه همین مرورگر ذخیره شد."});
-$("clear").addEventListener("click",()=>{if(confirm("تمام یادگیری ذخیره‌شده پاک شود؟")){agent.clear();episodes=0;best=0;resetEpisode();draw();ui();$("status").textContent="مغز AI پاک شد و آموزش از صفر شروع می‌شود."}});
+$("save").addEventListener("click",()=>{agent.save();try{localStorage.setItem(STATS_KEY,JSON.stringify({episodes,crashes,best}))}catch{}$("status").textContent="مدل و آمار آموزش در حافظه همین مرورگر ذخیره شدند."});
+$("clear").addEventListener("click",()=>{if(confirm("تمام یادگیری ذخیره‌شده پاک شود؟")){agent.clear();episodes=0;best=0;crashes=0;try{localStorage.removeItem(STATS_KEY)}catch{}resetEpisode();draw();ui();$("status").textContent="مغز AI پاک شد و آموزش از صفر شروع می‌شود."}});
 resetEpisode();$("speedval").textContent=fmt($("speed").value)+" گام/فریم";$("densityval").textContent="متوسط";$("trafficval").textContent="متوسط";draw();ui();

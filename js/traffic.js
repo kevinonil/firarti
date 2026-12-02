@@ -12,7 +12,7 @@ export class TrafficSystem{
   // Put several vehicles in view immediately, with a safe gap from the player.
   for(let lane=0;lane<3;lane++)
    for(let i=0;i<TRAFFIC.countPerLane;i++)
-    this.cars.push(makeCar(lane,410+i*190+Math.random()*35));
+    this.cars.push(makeCar(lane,410+i*112+Math.random()*12));
  }
  update(playerSpeed){
   for(let lane=0;lane<3;lane++){

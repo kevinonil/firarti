@@ -14,30 +14,36 @@ function chooseAction(training){
  if(a===1||a===2){
   const target=lane+(a===1?-1:1);
   if(cooldown===0&&target>=0&&target<3&&traffic.laneSafe(target)){lane=target;cooldown=34}
-  else penalty=-.35;
+  else penalty-=1.5;
  }else if(a===3)speed=Math.min(8,speed+.35);
  else if(a===4)speed=Math.max(2,speed-.35);
+ // Punishment-only policy: safe driving costs nothing; risky choices accumulate cost.
+ if(speed>5.5)penalty-=(speed-5.5)*.035;
  return {s,a,penalty};
 }
 function update(training){
  frame++;
  const decision=chooseAction(training);
  traffic.update(speed);
- let reward=.025+decision.penalty,hit=traffic.collides(lane);
- const nearest=traffic.cars.filter(c=>c.lane===lane).reduce((m,c)=>Math.min(m,Math.abs(c.x-PLAYER.x)),Infinity);
- if(speed>6.5&&nearest<220)reward-=.16;
- if(!hit){
-  for(const c of traffic.cars)if(c.lane===lane&&c.x<PLAYER.x-65&&c.x>PLAYER.x-78)reward+=1.2;
- }
- score+=reward;
+ const hit=traffic.collides(lane);
+ const nearest=traffic.cars.filter(c=>c.lane===lane)
+  .reduce((m,c)=>Math.min(m,Math.abs(c.x-PLAYER.x)),Infinity);
+ let punishment=decision.penalty;
+ // Penalize getting too close to any vehicle in the current lane.
+ if(nearest<260)punishment-=((260-nearest)/260)*.65;
+ // Additional penalty for driving fast when another car is nearby.
+ if(speed>5.5&&nearest<320)punishment-=(speed-5.5)*.12;
+ // A collision is the strongest possible negative signal.
+ if(hit)punishment-=100;
+ score+=punishment;
  const next=observation();
  if(hit){
   crashes++;
-  if(training){agent.learn(decision.s,decision.a,-100,next,true);episodes++;best=Math.max(best,score);agent.finishEpisode();resetEpisode()}
-  else{mode="idle";$("status").textContent="تصادف شد؛ کمی بیشتر آموزش بده و دوباره تماشا کن."}
- }else if(training)agent.learn(decision.s,decision.a,reward,next,false);
+  if(training){agent.learn(decision.s,decision.a,punishment,next,true);episodes++;best=Math.min(best,score);agent.finishEpisode();resetEpisode()}
+  else{mode="idle";$("status").textContent="تصادف شد؛ برای کاهش خطا دوباره آموزش بده."}
+ }else if(training)agent.learn(decision.s,decision.a,punishment,next,false);
  if(frame>=3600){
-  if(training){episodes++;best=Math.max(best,score);agent.finishEpisode();resetEpisode()}
+  if(training){episodes++;best=Math.min(best,score);agent.finishEpisode();resetEpisode()}
   else mode="idle";
  }
 }
@@ -49,14 +55,13 @@ function updateUI(){
 function render(){renderer.draw(traffic,lane,frame,score)}
 function loop(timestamp){
  if(mode==="idle")return;
- const elapsed=Math.min(50,timestamp-lastTime||16);lastTime=timestamp;
  const multiplier=mode==="train"?Number($("speed").value):1;
  const steps=Math.min(multiplier,500);
  for(let i=0;i<steps;i++)update(mode==="train");
  render();updateUI();
  if(mode!=="idle")raf=requestAnimationFrame(loop);
 }
-function start(nextMode){cancelAnimationFrame(raf);mode=nextMode;lastTime=0;$("status").textContent=nextMode==="train"?"هوش مصنوعی در حال یادگیری است…":"در حال تماشای رانندگی از ابتدای مسیر…";raf=requestAnimationFrame(loop)}
+function start(nextMode){cancelAnimationFrame(raf);mode=nextMode;lastTime=0;$("status").textContent=nextMode==="train"?"هوش مصنوعی با سیستم تنبیه در حال یادگیری است…":"در حال تماشای رانندگی از ابتدای مسیر…";raf=requestAnimationFrame(loop)}
 $("train").addEventListener("click",()=>start("train"));
 $("watch").addEventListener("click",()=>{resetEpisode();render();updateUI();start("watch")});
 $("pause").addEventListener("click",()=>{mode="idle";cancelAnimationFrame(raf);$("status").textContent="شبیه‌سازی متوقف شد."});

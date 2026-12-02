@@ -4,9 +4,15 @@ import {TrafficSystem} from "./traffic.js";
 import {Renderer} from "./renderer.js";
 const $=id=>document.getElementById(id),canvas=$("road");
 const agent=new QAgent(),traffic=new TrafficSystem(),renderer=new Renderer(canvas);
-let mode="idle",raf=0,frame=0,lane=1,speed=5.2,score=0,episodeScore=0,episodes=0,crashes=0,best=0,cooldown=0;
+const STATS_KEY="firarti-training-stats-v1";
+let savedStats={};try{savedStats=JSON.parse(localStorage.getItem(STATS_KEY)||"{}")||{}}catch{}
+let mode="idle",raf=0,frame=0,lane=1,speed=5.2,score=0,episodeScore=0,episodes=Number(savedStats.episodes)||0,crashes=Number(savedStats.crashes)||0,best=Number(savedStats.best)||0,cooldown=0;
 const fmt=n=>Math.floor(n).toLocaleString("fa-IR");
 function resetEpisode(){traffic.reset();lane=1;speed=5.2;score=0;episodeScore=0;frame=0;cooldown=0}
+function completeEpisode(){
+ episodes++;best=Math.max(best,score);agent.finishEpisode();
+ if(episodes%50===0){agent.save();try{localStorage.setItem(STATS_KEY,JSON.stringify({episodes,crashes,best}))}catch{}}
+}
 function observation(){return agent.state(lane,traffic.cars,speed)}
 function act(training){
  const s=observation(),a=agent.choose(s,training);let penalty=0;
@@ -39,10 +45,10 @@ function tick(training){
  if(training)agent.learn(decision.s,decision.a,reward,next,hit);
  if(hit){
   crashes++;
-  if(training){episodes++;best=Math.max(best,score);agent.finishEpisode();resetEpisode()}
+  if(training){completeEpisode();resetEpisode()}
   else{mode="idle";$("status").textContent="برخورد رخ داد؛ این اجرا متوقف شد. برای بهترشدن عملکرد، آموزش بیشتری انجام بده."}
- }else if(frame>=4200){
-  if(training){episodes++;best=Math.max(best,score);agent.finishEpisode();resetEpisode()}
+ }else if(frame>=2400){
+  if(training){completeEpisode();resetEpisode()}
   else mode="idle";
  }
 }
@@ -54,8 +60,11 @@ function ui(){
 }
 function loop(){
  if(mode==="idle")return;
- const steps=mode==="train"?Number($("speed").value):1;
- for(let i=0;i<steps;i++)tick(mode==="train");
+ const training=mode==="train";
+ const steps=training?Number($("speed").value):1;
+ // Time-slice accelerated training so large batches do not freeze the page.
+ const started=performance.now();let i=0;
+ while(i<steps&&(i===0||performance.now()-started<8)){tick(training);i++;if(mode==="idle")break}
  draw();ui();if(mode!=="idle")raf=requestAnimationFrame(loop);
 }
 function start(next){cancelAnimationFrame(raf);mode=next;$("status").textContent=next==="train"?"آموزش فعال است: سرعت و پیشرفت امتیاز می‌گیرند؛ برخورد جریمه سنگین دارد.":"در حال اجرای سیاست فعلی AI از ابتدای مسیر…";draw();raf=requestAnimationFrame(loop)}
@@ -63,9 +72,9 @@ $("train").addEventListener("click",()=>start("train"));
 $("watch").addEventListener("click",()=>{resetEpisode();draw();ui();start("watch")});
 $("pause").addEventListener("click",()=>{mode="idle";cancelAnimationFrame(raf);$("status").textContent="شبیه‌سازی متوقف شد."});
 $("reset").addEventListener("click",()=>{mode="idle";cancelAnimationFrame(raf);resetEpisode();draw();ui();$("status").textContent="مسیر از ابتدا آماده شد."});
-$("speed").addEventListener("input",e=>$("speedval").textContent=fmt(e.target.value)+"×");
+$("speed").addEventListener("input",e=>$("speedval").textContent=fmt(e.target.value)+" گام/فریم");
 $("density").addEventListener("input",e=>{$("densityval").textContent=["","خیلی کم","کم","متوسط","زیاد","خیلی زیاد","خیلی زیاد","حداکثر"][Number(e.target.value)];traffic.configure(Number(e.target.value),Number($("trafficSpeed").value));resetEpisode();draw()});
 $("trafficSpeed").addEventListener("input",e=>{$("trafficval").textContent=["","خیلی کم","کم","متوسط","زیاد","خیلی زیاد"][Number(e.target.value)];traffic.configure(Number($("density").value),Number(e.target.value));resetEpisode();draw()});
 $("save").addEventListener("click",()=>{agent.save();$("status").textContent="مدل یادگرفته‌شده در حافظه همین مرورگر ذخیره شد."});
 $("clear").addEventListener("click",()=>{if(confirm("تمام یادگیری ذخیره‌شده پاک شود؟")){agent.clear();episodes=0;best=0;resetEpisode();draw();ui();$("status").textContent="مغز AI پاک شد و آموزش از صفر شروع می‌شود."}});
-resetEpisode();$("densityval").textContent="متوسط";$("trafficval").textContent="متوسط";draw();ui();
+resetEpisode();$("speedval").textContent=fmt($("speed").value)+" گام/فریم";$("densityval").textContent="متوسط";$("trafficval").textContent="متوسط";draw();ui();
